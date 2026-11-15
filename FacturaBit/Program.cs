@@ -188,6 +188,8 @@ builder.Services.AddScoped<ISatRegimenFiscalService, SatRegimenFiscalService>();
 builder.Services.AddScoped<ISatRegimenFiscalRepository, SatRegimenFiscalRepository>();
 builder.Services.AddScoped<ISatMotivosCancelacionService, SatMotivosCancelacionService>();
 builder.Services.AddScoped<ISatMotivosCancelacionRepository, SatMotivosCancelacionRepository>();
+builder.Services.AddScoped<ISatCatalogosService, SatCatalogosService>();
+builder.Services.AddScoped<ISatCatalogosRepository, SatCatalogosRepository>();
 builder.Services.AddScoped<IAuthenticationService, AuthenticationService>();
 builder.Services.AddScoped<IAuthenticationRepository, AuthenticationRepository>();
 builder.Services.AddScoped<IPasswordRecoveryRepository, PasswordRecoveryRepository>();
@@ -216,6 +218,8 @@ builder.Services.AddScoped<IFacturacionService, FacturacionService>();
 builder.Services.AddScoped<IComplementoPagoService, ComplementoPagoService>();
 builder.Services.AddScoped<ICancelacionCfdiService, CancelacionCfdiService>();
 builder.Services.AddScoped<IConsultaEstatusCfdiService, ConsultaEstatusCfdiService>();
+builder.Services.AddScoped<IBorradorService, BorradorService>();
+builder.Services.AddScoped<IBorradorRepository, BorradorRepository>();
 builder.Services.Configure<SatConsultaEstatusOptions>(
     builder.Configuration.GetSection(SatConsultaEstatusOptions.SectionName));
 builder.Services.AddHttpClient<ISatConsultaEstatusClient, SatConsultaEstatusClient>(client =>

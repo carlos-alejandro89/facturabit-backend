@@ -80,6 +80,12 @@ public class AppDBContext  : DbContext
                 .HasForeignKey(item => item.RedComercialId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
+        modelBuilder.Entity<Borrador>(entity =>
+        {
+            entity.HasIndex(item => item.Guid).IsUnique();
+            entity.HasIndex(item => new { item.RedComercialId, item.CreatedAt });
+            entity.HasOne(item => item.RedComercial).WithMany().HasForeignKey(item => item.RedComercialId).OnDelete(DeleteBehavior.Cascade);
+        });
 
         modelBuilder.Entity<OrdenCompraSuscripcion>(entity =>
         {
@@ -129,6 +135,10 @@ public class AppDBContext  : DbContext
         modelBuilder.SeedRoles();
         modelBuilder.SeedSatRegimenFiscal();
         modelBuilder.SeedSatMotivosCancelacion();
+        modelBuilder.SeedSatUnidadesMedida();
+        modelBuilder.SeedSatUsosCFDI();
+        modelBuilder.SeedSatFormasPago();
+        modelBuilder.SeedSatMetodosPago();
         modelBuilder.SeedEstatus();
         modelBuilder.SeedSuscripciones();
     }

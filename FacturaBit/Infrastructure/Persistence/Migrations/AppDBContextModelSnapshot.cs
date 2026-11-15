@@ -177,6 +177,69 @@ namespace FacturaBit.Infrastructure.Persistence.Migrations
                     b.ToTable("api_clients", (string)null);
                 });
 
+            modelBuilder.Entity("FacturaBit.Domain.Entities.Borrador", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<JsonDocument>("Contenido")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("contenido");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("EmisorGuid")
+                        .IsRequired()
+                        .HasMaxLength(36)
+                        .HasColumnType("character varying(36)")
+                        .HasColumnName("emisor_guid");
+
+                    b.Property<string>("Guid")
+                        .IsRequired()
+                        .HasMaxLength(36)
+                        .HasColumnType("character varying(36)")
+                        .HasColumnName("guid");
+
+                    b.Property<string>("ReceptorNombre")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)")
+                        .HasColumnName("receptor_nombre");
+
+                    b.Property<string>("ReceptorRfc")
+                        .IsRequired()
+                        .HasMaxLength(13)
+                        .HasColumnType("character varying(13)")
+                        .HasColumnName("receptor_rfc");
+
+                    b.Property<int>("RedComercialId")
+                        .HasColumnType("integer")
+                        .HasColumnName("red_comercial_id");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_borradores");
+
+                    b.HasIndex("Guid")
+                        .IsUnique()
+                        .HasDatabaseName("ix_borradores_guid");
+
+                    b.HasIndex("RedComercialId", "CreatedAt")
+                        .HasDatabaseName("ix_borradores_red_comercial_id_created_at");
+
+                    b.ToTable("borradores", (string)null);
+                });
+
             modelBuilder.Entity("FacturaBit.Domain.Entities.CanalPago", b =>
                 {
                     b.Property<int>("Id")
@@ -922,6 +985,278 @@ namespace FacturaBit.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FacturaBit.Domain.Entities.SatFormaPago", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Clave")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("clave")
+                        .HasColumnOrder(2);
+
+                    b.Property<string>("Descripcion")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("descripcion")
+                        .HasColumnOrder(3);
+
+                    b.Property<string>("Guid")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("guid");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active")
+                        .HasColumnOrder(4);
+
+                    b.HasKey("Id")
+                        .HasName("pk_sat_formas_pago");
+
+                    b.ToTable("sat_formas_pago", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Clave = "01",
+                            Descripcion = "EFECTIVO",
+                            Guid = "5b3edb90-7ccf-40be-8e3a-75246c6aa39d",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Clave = "02",
+                            Descripcion = "CHEQUE NOMINATIVO",
+                            Guid = "ed06fc6e-be29-4631-9cbf-6f48313f9656",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Clave = "03",
+                            Descripcion = "TRANSFERENCIA ELECTRÓNICA DE FONDOS",
+                            Guid = "9e3b41b5-1e8c-4e30-a12d-d79052c486df",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Clave = "04",
+                            Descripcion = "TARJETA DE CRÉDITO",
+                            Guid = "0cba3df3-ed75-4090-85e2-fbb99c5910a9",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Clave = "05",
+                            Descripcion = "MONEDERO ELECTRÓNICO",
+                            Guid = "2e8fc839-bc86-40c9-9bf6-f34e7aedf64f",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Clave = "06",
+                            Descripcion = "DINERO ELECTRÓNICO",
+                            Guid = "8801bf46-8c7f-4875-94de-95799a693356",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Clave = "08",
+                            Descripcion = "VALES DE DESPENSA",
+                            Guid = "e9be377a-1449-4855-a2b8-23613ea9dc54",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Clave = "12",
+                            Descripcion = "DACIÓN EN PAGO",
+                            Guid = "12350be9-f332-42af-bc2c-0ee0e68be584",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Clave = "13",
+                            Descripcion = "PAGO POR SUBROGACIÓN",
+                            Guid = "e45c486e-7910-4421-aa3f-497824e05bc4",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Clave = "14",
+                            Descripcion = "PAGO POR CONSIGNACIÓN",
+                            Guid = "9637d0eb-4abf-420e-975d-2d2244d6c5b7",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Clave = "15",
+                            Descripcion = "CONDONACIÓN",
+                            Guid = "2b143fe9-f9ac-45e9-837f-b8af8de28281",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            Id = 12,
+                            Clave = "17",
+                            Descripcion = "COMPENSACIÓN",
+                            Guid = "5ec14461-9619-4e49-9148-4379d857076d",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            Id = 13,
+                            Clave = "23",
+                            Descripcion = "NOVACIÓN",
+                            Guid = "4a899dff-e216-46e5-8990-cc162ff4e709",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            Id = 14,
+                            Clave = "24",
+                            Descripcion = "CONFUSIÓN",
+                            Guid = "e218705b-3461-4fab-a182-1e3e3219f630",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            Id = 15,
+                            Clave = "25",
+                            Descripcion = "REMISIÓN DE DEUDA",
+                            Guid = "0af5b7b0-5b4b-4865-a06d-2ef17619707c",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            Id = 16,
+                            Clave = "26",
+                            Descripcion = "PRESCRIPCIÓN O CADUCIDAD",
+                            Guid = "a5d9f4a6-211c-4d48-ab06-ba11b16a38ca",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            Id = 17,
+                            Clave = "27",
+                            Descripcion = "A SATISFACCIÓN DEL ACREEDOR",
+                            Guid = "1954c4d2-c287-4f46-8bd1-691f0d4bdadf",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            Id = 18,
+                            Clave = "28",
+                            Descripcion = "TARJETA DE DÉBITO",
+                            Guid = "570992be-69f8-4839-8415-ebcfcc444e42",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            Id = 19,
+                            Clave = "29",
+                            Descripcion = "TARJETA DE SERVICIOS",
+                            Guid = "204c2355-0b23-40a7-8f2e-7111c34c504f",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            Id = 20,
+                            Clave = "30",
+                            Descripcion = "APLICACIÓN DE ANTICIPOS",
+                            Guid = "7d228fcd-9214-4c9a-9e07-1b155ef3010b",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            Id = 21,
+                            Clave = "31",
+                            Descripcion = "INTERMEDIARIO PAGOS",
+                            Guid = "5b2b05b5-b996-4da3-905c-9839002a72d9",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            Id = 22,
+                            Clave = "99",
+                            Descripcion = "POR DEFINIR",
+                            Guid = "3ee7cf49-583b-43a6-a5a6-9bc648cf990b",
+                            IsActive = true
+                        });
+                });
+
+            modelBuilder.Entity("FacturaBit.Domain.Entities.SatMetodoPago", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Clave")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("clave")
+                        .HasColumnOrder(2);
+
+                    b.Property<string>("Descripcion")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("descripcion")
+                        .HasColumnOrder(3);
+
+                    b.Property<string>("Guid")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("guid");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active")
+                        .HasColumnOrder(4);
+
+                    b.HasKey("Id")
+                        .HasName("pk_sat_metodos_pago");
+
+                    b.ToTable("sat_metodos_pago", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Clave = "PUE",
+                            Descripcion = "PAGO EN UNA SOLA EXHIBICIÓN",
+                            Guid = "9fd94ce1-304e-4706-966c-23966dfbc702",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Clave = "PPD",
+                            Descripcion = "PAGO EN PARCIALIDADES O DIFERIDO",
+                            Guid = "78bc758c-1864-4df1-bb37-bc3cd18eba7b",
+                            IsActive = true
+                        });
+                });
+
             modelBuilder.Entity("FacturaBit.Domain.Entities.SatMotivosCancelacion", b =>
                 {
                     b.Property<int>("Id")
@@ -1014,6 +1349,44 @@ namespace FacturaBit.Infrastructure.Persistence.Migrations
                             RequiereFolioSustitucion = false,
                             UpdatedAt = new DateTime(2026, 8, 21, 20, 21, 33, 0, DateTimeKind.Utc)
                         });
+                });
+
+            modelBuilder.Entity("FacturaBit.Domain.Entities.SatProducto", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Clave")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("clave")
+                        .HasColumnOrder(2);
+
+                    b.Property<string>("Descripcion")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("descripcion")
+                        .HasColumnOrder(3);
+
+                    b.Property<string>("Guid")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("guid");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active")
+                        .HasColumnOrder(4);
+
+                    b.HasKey("Id")
+                        .HasName("pk_sat_productos");
+
+                    b.ToTable("sat_productos", (string)null);
                 });
 
             modelBuilder.Entity("FacturaBit.Domain.Entities.SatRegimenFiscal", b =>
@@ -1254,6 +1627,411 @@ namespace FacturaBit.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FacturaBit.Domain.Entities.SatUnidadesMedida", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Clave")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("clave")
+                        .HasColumnOrder(2);
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("DescripcionUso")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("descripcion_uso")
+                        .HasColumnOrder(4);
+
+                    b.Property<string>("Guid")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("guid");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active")
+                        .HasColumnOrder(5);
+
+                    b.Property<string>("NombreUnidad")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("nombre_unidad")
+                        .HasColumnOrder(3);
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_sat_unidades_medida");
+
+                    b.ToTable("sat_unidades_medida", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Clave = "H2",
+                            CreatedAt = new DateTime(2022, 4, 29, 17, 21, 55, 0, DateTimeKind.Utc),
+                            DescripcionUso = "MEDIO LITRO",
+                            Guid = "e8dfddaa-078b-4868-a09f-4240f1d25be2",
+                            IsActive = true,
+                            NombreUnidad = "MEDIO LITRO",
+                            UpdatedAt = new DateTime(2026, 3, 6, 3, 8, 5, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Clave = "LTR",
+                            CreatedAt = new DateTime(2022, 4, 29, 17, 21, 55, 0, DateTimeKind.Utc),
+                            DescripcionUso = "LITRO",
+                            Guid = "0fc828ce-6847-4658-99bd-f065ea9b5fea",
+                            IsActive = true,
+                            NombreUnidad = "LITRO",
+                            UpdatedAt = new DateTime(2026, 3, 6, 3, 8, 5, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Clave = "H87",
+                            CreatedAt = new DateTime(2022, 4, 29, 17, 21, 55, 0, DateTimeKind.Utc),
+                            DescripcionUso = "PIEZA",
+                            Guid = "ed5180cb-78de-4f13-81f1-8ce5305ba506",
+                            IsActive = true,
+                            NombreUnidad = "PIEZA",
+                            UpdatedAt = new DateTime(2026, 3, 6, 3, 8, 5, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Clave = "KGM",
+                            CreatedAt = new DateTime(2022, 4, 29, 17, 21, 55, 0, DateTimeKind.Utc),
+                            DescripcionUso = "KILOGRAMO",
+                            Guid = "69a62d2b-07ca-432c-bf88-95e2180556b7",
+                            IsActive = true,
+                            NombreUnidad = "KILOGRAMO",
+                            UpdatedAt = new DateTime(2026, 3, 6, 3, 8, 5, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Clave = "MTR",
+                            CreatedAt = new DateTime(2022, 4, 29, 17, 21, 55, 0, DateTimeKind.Utc),
+                            DescripcionUso = "METRO",
+                            Guid = "67a335dd-f8ef-498b-96a7-57cb7216bfbf",
+                            IsActive = true,
+                            NombreUnidad = "METRO",
+                            UpdatedAt = new DateTime(2026, 3, 6, 3, 8, 5, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Clave = "GLI",
+                            CreatedAt = new DateTime(2022, 4, 29, 17, 21, 55, 0, DateTimeKind.Utc),
+                            DescripcionUso = "GALON",
+                            Guid = "4a023b57-d12f-459c-971f-1229dbeafe68",
+                            IsActive = true,
+                            NombreUnidad = "GALON",
+                            UpdatedAt = new DateTime(2026, 3, 6, 3, 8, 5, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Clave = "XBX",
+                            CreatedAt = new DateTime(2022, 4, 29, 17, 21, 55, 0, DateTimeKind.Utc),
+                            DescripcionUso = "CAJA",
+                            Guid = "3958333d-852f-4875-b4d8-8607de850e88",
+                            IsActive = true,
+                            NombreUnidad = "CAJA",
+                            UpdatedAt = new DateTime(2026, 3, 6, 3, 8, 5, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Clave = "XKI",
+                            CreatedAt = new DateTime(2022, 4, 29, 17, 21, 55, 0, DateTimeKind.Utc),
+                            DescripcionUso = "KIT",
+                            Guid = "380a7fb7-1e5b-4aba-9c18-9506c4f4458a",
+                            IsActive = true,
+                            NombreUnidad = "KIT",
+                            UpdatedAt = new DateTime(2026, 3, 6, 3, 8, 5, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Clave = "XPK",
+                            CreatedAt = new DateTime(2022, 4, 29, 17, 21, 55, 0, DateTimeKind.Utc),
+                            DescripcionUso = "PAQUETE",
+                            Guid = "1c7ce960-a0cf-4b90-9f42-02905a1aa53c",
+                            IsActive = true,
+                            NombreUnidad = "PAQUETE",
+                            UpdatedAt = new DateTime(2026, 3, 6, 3, 8, 5, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Clave = "E48",
+                            CreatedAt = new DateTime(2022, 4, 29, 17, 21, 55, 0, DateTimeKind.Utc),
+                            DescripcionUso = "UNIDAD DE SERVICIO",
+                            Guid = "8a9829f1-24b6-42c3-bcad-0e2078d3df01",
+                            IsActive = true,
+                            NombreUnidad = "UNIDAD DE SERVICIO",
+                            UpdatedAt = new DateTime(2026, 3, 6, 3, 8, 5, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Clave = "XLT",
+                            CreatedAt = new DateTime(2022, 4, 29, 17, 21, 55, 0, DateTimeKind.Utc),
+                            DescripcionUso = "LOTE",
+                            Guid = "aaa67487-b531-4f2f-9094-ec08da20e19e",
+                            IsActive = true,
+                            NombreUnidad = "LOTE",
+                            UpdatedAt = new DateTime(2026, 3, 6, 3, 8, 5, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 12,
+                            Clave = "ACT",
+                            CreatedAt = new DateTime(2022, 4, 29, 17, 21, 55, 0, DateTimeKind.Utc),
+                            DescripcionUso = "ACTIVIDAD",
+                            Guid = "908e1cea-da2d-4ddb-b719-60dd14c227a0",
+                            IsActive = true,
+                            NombreUnidad = "ACTIVIDAD",
+                            UpdatedAt = new DateTime(2026, 3, 6, 3, 8, 5, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 13,
+                            Clave = "MTK",
+                            CreatedAt = new DateTime(2022, 4, 29, 17, 21, 55, 0, DateTimeKind.Utc),
+                            DescripcionUso = "MTR CUADRADO",
+                            Guid = "db210696-e761-4f7b-adfa-66bc660ed349",
+                            IsActive = true,
+                            NombreUnidad = "MTR CUADRADO",
+                            UpdatedAt = new DateTime(2026, 3, 6, 3, 8, 5, 0, DateTimeKind.Utc)
+                        });
+                });
+
+            modelBuilder.Entity("FacturaBit.Domain.Entities.SatUsosCFDI", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Clave")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("clave")
+                        .HasColumnOrder(2);
+
+                    b.Property<string>("Descripcion")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("descripcion")
+                        .HasColumnOrder(3);
+
+                    b.Property<string>("Guid")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("guid");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active")
+                        .HasColumnOrder(4);
+
+                    b.HasKey("Id")
+                        .HasName("pk_sat_usos_cfdi");
+
+                    b.ToTable("sat_usos_cfdi", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Clave = "G01",
+                            Descripcion = "ADQUISICIÓN DE MERCANCIAS",
+                            Guid = "1131a51f-1686-48cc-b334-ed120085a08b",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Clave = "G02",
+                            Descripcion = "DEVOLUCIONES, DESCUENTOS O BONIFICACIONES",
+                            Guid = "8d34971d-a35a-4257-8267-490041a52b66",
+                            IsActive = false
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Clave = "G03",
+                            Descripcion = "GASTOS EN GENERAL",
+                            Guid = "b752147c-2ee8-4a0f-a7c3-e743ebc0a1cf",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Clave = "I01",
+                            Descripcion = "CONSTRUCCIONES",
+                            Guid = "5f26e4a2-b17f-4437-8614-bd4e50748cac",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Clave = "I02",
+                            Descripcion = "MOBILARIO Y EQUIPO DE OFICINA POR INVERSIONES",
+                            Guid = "cab1d40f-a0fd-4b78-8113-b6b294caaa2c",
+                            IsActive = false
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Clave = "I03",
+                            Descripcion = "EQUIPO DE TRANSPORTE",
+                            Guid = "e64b9b74-f672-423c-8e82-8bff239c5e07",
+                            IsActive = false
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Clave = "I04",
+                            Descripcion = "EQUIPO DE COMPUTO Y ACCESORIOS",
+                            Guid = "03185781-b39c-49bf-835d-8a5bfb7ff13a",
+                            IsActive = false
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Clave = "I05",
+                            Descripcion = "DADOS, TROQUELES, MOLDES, MATRICES Y HERRAMENTAL",
+                            Guid = "10823ec2-e436-444c-af35-13b7047e9861",
+                            IsActive = false
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Clave = "I06",
+                            Descripcion = "COMUNICACIONES TELEFÓNICAS",
+                            Guid = "867389bd-a498-4ed2-a13b-d7ca233464f3",
+                            IsActive = false
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Clave = "I07",
+                            Descripcion = "COMUNICACIONES SATELITALES",
+                            Guid = "0a0aa287-7d4b-44d0-a178-1553f9d7ad8d",
+                            IsActive = false
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Clave = "I08",
+                            Descripcion = "OTRA MAQUINARIA Y EQUIPO",
+                            Guid = "81fbe5c2-d109-4895-838b-e5703b9b3ba6",
+                            IsActive = false
+                        },
+                        new
+                        {
+                            Id = 12,
+                            Clave = "D01",
+                            Descripcion = "HONORARIOS MÉDICOS, DENTALES Y GASTOS HOSPITALARIOS.",
+                            Guid = "e3739c4f-5555-42e1-b39e-83f5a923425c",
+                            IsActive = false
+                        },
+                        new
+                        {
+                            Id = 13,
+                            Clave = "D02",
+                            Descripcion = "GASTOS MÉDICOS POR INCAPACIDAD O DISCAPACIDAD",
+                            Guid = "bd654dd4-be74-4613-b4e3-1055ed0b2917",
+                            IsActive = false
+                        },
+                        new
+                        {
+                            Id = 14,
+                            Clave = "D03",
+                            Descripcion = "GASTOS FUNERALES.",
+                            Guid = "70bd41b4-1f65-4096-9da9-55a23fdd664b",
+                            IsActive = false
+                        },
+                        new
+                        {
+                            Id = 15,
+                            Clave = "D04",
+                            Descripcion = "DONATIVOS.",
+                            Guid = "96eef9ac-10c9-4507-a253-ba79d7106f0f",
+                            IsActive = false
+                        },
+                        new
+                        {
+                            Id = 17,
+                            Clave = "D06",
+                            Descripcion = "APORTACIONES VOLUNTARIAS AL SAR.",
+                            Guid = "796d5162-d58f-43b1-bc1c-0b2095a264a2",
+                            IsActive = false
+                        },
+                        new
+                        {
+                            Id = 18,
+                            Clave = "D07",
+                            Descripcion = "PRIMAS POR SEGUROS DE GASTOS MÉDICOS.",
+                            Guid = "e2c0dd84-30b6-43a4-a4e2-e86a3a4db442",
+                            IsActive = false
+                        },
+                        new
+                        {
+                            Id = 19,
+                            Clave = "D08",
+                            Descripcion = "GASTOS DE TRANSPORTACIÓN ESCOLAR OBLIGATORIA.",
+                            Guid = "3599feb2-81d8-440b-ace2-7d87cdc83563",
+                            IsActive = false
+                        },
+                        new
+                        {
+                            Id = 21,
+                            Clave = "D10",
+                            Descripcion = "PAGOS POR SERVICIOS EDUCATIVOS (COLEGIATURAS)",
+                            Guid = "6437672a-1eaa-4107-bcc7-898688a016ec",
+                            IsActive = false
+                        },
+                        new
+                        {
+                            Id = 22,
+                            Clave = "P01",
+                            Descripcion = "POR DEFINIR",
+                            Guid = "3d06f63a-acf0-4a1b-ab91-b2bc2ea0f584",
+                            IsActive = true
+                        },
+                        new
+                        {
+                            Id = 23,
+                            Clave = "S01",
+                            Descripcion = "SIN EFECTOS FISCALES",
+                            Guid = "1c3f5600-db40-41cc-9898-bbbb3eead8b9",
+                            IsActive = true
+                        });
+                });
+
             modelBuilder.Entity("FacturaBit.Domain.Entities.Suscripcion", b =>
                 {
                     b.Property<int>("Id")
@@ -1387,6 +2165,18 @@ namespace FacturaBit.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_api_clients_redes_comeciales_red_comercial_id");
+
+                    b.Navigation("RedComercial");
+                });
+
+            modelBuilder.Entity("FacturaBit.Domain.Entities.Borrador", b =>
+                {
+                    b.HasOne("FacturaBit.Domain.Entities.RedComercial", "RedComercial")
+                        .WithMany()
+                        .HasForeignKey("RedComercialId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_borradores_redes_comeciales_red_comercial_id");
 
                     b.Navigation("RedComercial");
                 });
