@@ -3,7 +3,7 @@
     public class InvoiceModelDto
     {
         public string? Serie { get; set; }
-        public string FolioInterno { get; set; }
+        public string FolioInterno { get; set; } = string.Empty;
         public DateTime Fecha { get; set; }
         public string CveMetodoPago { get; set; }
         public string MetodoPago { get; set; }
@@ -12,6 +12,7 @@
         public double SubTotal { get; set; }
         public double Descuentos { get; set; }
         public double Impuestos { get; set; }
+        public double Retenciones { get; set; }
         public double Total { get; set; }
         public string RfcEmisor { get; set; }
         public string Emisor { get; set; }

@@ -41,3 +41,11 @@ public sealed class ComprobantesPageDto
     public int TotalRegistros { get; init; }
     public int TotalPaginas { get; init; }
 }
+
+public sealed class DashboardResumenDto
+{
+    public int TimbresDisponibles { get; init; }
+    public int CfdiEmitidos { get; init; }
+    public int EntidadesFiscales { get; init; }
+    public required IReadOnlyCollection<ComprobanteFiscalDto> ComprobantesRecientes { get; init; }
+}

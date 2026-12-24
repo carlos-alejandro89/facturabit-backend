@@ -63,7 +63,7 @@ namespace FacturaBit.Infrastructure.Security.Cryptography
                 objCert.NotBefore,
                 objCert.NotAfter,
                 publicKey?.KeySize,
-                objCert.SerialNumber,
+                ObtenerNumeroCertificadoSat(objCert),
                 objCert.Thumbprint,
                 extensions);
         }
@@ -378,13 +378,17 @@ namespace FacturaBit.Infrastructure.Security.Cryptography
 
         public void CertificateData(string pCerFile, out string Certificate, out string CertificateNumber)
         {
-            X509Certificate cert = new X509Certificate(pCerFile);
+            using X509Certificate cert = new X509Certificate(pCerFile);
             byte[] strcert = cert.GetRawCertData();
             Certificate = Convert.ToBase64String(strcert);
+            CertificateNumber = ObtenerNumeroCertificadoSat(cert);
+        }
 
-
-            strcert = cert.GetSerialNumber();
-            CertificateNumber = Reverse(System.Text.Encoding.UTF8.GetString(strcert));
+        private static string ObtenerNumeroCertificadoSat(X509Certificate certificate)
+        {
+            byte[] serial = certificate.GetSerialNumber();
+            Array.Reverse(serial);
+            return Encoding.ASCII.GetString(serial);
         }
 
         public string Reverse(string Original)

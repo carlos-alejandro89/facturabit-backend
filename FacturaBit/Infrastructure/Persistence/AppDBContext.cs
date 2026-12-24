@@ -54,6 +54,8 @@ public class AppDBContext  : DbContext
         });
 
         modelBuilder.Entity<EntidadFiscal>().HasIndex(item => item.Guid).IsUnique();
+        modelBuilder.Entity<CertificadoSelloDigital>()
+            .HasQueryFilter(item => item.DeletedAt == null);
         modelBuilder.Entity<Accounts>().HasIndex(item => item.Guid).IsUnique();
         modelBuilder.Entity<Accounts>().HasIndex(item => item.Email).IsUnique();
         modelBuilder.Entity<PasswordRecoveryCode>(entity =>
@@ -80,11 +82,34 @@ public class AppDBContext  : DbContext
                 .HasForeignKey(item => item.RedComercialId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
+        modelBuilder.Entity<Cotizacion>(entity =>
+        {
+            entity.HasIndex(c => c.Guid).IsUnique();
+            entity.HasIndex(c => new { c.EntidadFiscalId, c.Folio }).IsUnique();
+            entity.HasOne<RedComercial>().WithMany().HasForeignKey(c => c.RedComercialId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(c => c.Emisor).WithMany().HasForeignKey(c => c.EntidadFiscalId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(c => c.Estatus).WithMany().HasForeignKey(c => c.EstatusId).OnDelete(DeleteBehavior.Restrict);
+        });
         modelBuilder.Entity<Borrador>(entity =>
         {
             entity.HasIndex(item => item.Guid).IsUnique();
             entity.HasIndex(item => new { item.RedComercialId, item.CreatedAt });
             entity.HasOne(item => item.RedComercial).WithMany().HasForeignKey(item => item.RedComercialId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<Receptor>(entity =>
+        {
+            entity.HasIndex(item => item.Guid).IsUnique();
+            entity.HasIndex(item => new { item.RedComercialId, item.Rfc }).IsUnique();
+
+            entity.HasOne(item => item.RedComercial)
+                .WithMany(item => item.Receptores)
+                .HasForeignKey(item => item.RedComercialId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(item => item.SatRegimenFiscal)
+                .WithMany()
+                .HasForeignKey(item => item.SatRegimenFiscalId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<OrdenCompraSuscripcion>(entity =>

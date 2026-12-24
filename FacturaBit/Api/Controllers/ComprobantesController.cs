@@ -19,6 +19,18 @@ public sealed class ComprobantesController : ControllerBase
         _service = service;
     }
 
+    [HttpGet("resumen")]
+    public async Task<ActionResult<ApiResponse<DashboardResumenDto>>> ObtenerResumen(
+        CancellationToken cancellationToken)
+    {
+        string? redComercialGuid = User.FindFirstValue("red_comercial_guid");
+        if (redComercialGuid is null)
+            return Unauthorized(Respuesta<DashboardResumenDto>(false, "La sesión no contiene una organización válida.", 401, null));
+
+        DashboardResumenDto result = await _service.ObtenerResumenAsync(redComercialGuid, cancellationToken);
+        return Ok(Respuesta(true, "Resumen obtenido correctamente.", 200, result));
+    }
+
     [HttpGet("{guid}/pdf")]
     public async Task<IActionResult> ObtenerPdf(string guid, CancellationToken cancellationToken)
     {

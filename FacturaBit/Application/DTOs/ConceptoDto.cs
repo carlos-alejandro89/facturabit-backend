@@ -38,7 +38,7 @@ namespace FacturaBit.Application.DTOs
         [Required(ErrorMessage = "El campo Impuestos es obligatorio.")]
         public List<ImpuestoDto> Impuestos { get; set; }
 
-        [JsonIgnore]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<ImpuestoDto>? Retenciones { get; set; }
     }
 }

@@ -8,4 +8,9 @@ public interface ICertificadoDigitalService
         string rfc,
         string redComercialGuid,
         CancellationToken cancellationToken);
+    Task<bool> EliminarAsync(
+        int id,
+        string rfc,
+        string redComercialGuid,
+        CancellationToken cancellationToken);
 }

@@ -4,6 +4,7 @@ namespace FacturaBit.Application.Abstractions;
 
 public interface IComprobanteFiscalService
 {
+    Task<DashboardResumenDto> ObtenerResumenAsync(string redComercialGuid, CancellationToken cancellationToken);
     Task<ComprobantesPageDto> ObtenerAsync(
         string redComercialGuid,
         string? emisorGuid,

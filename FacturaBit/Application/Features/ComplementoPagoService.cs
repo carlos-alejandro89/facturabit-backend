@@ -5,6 +5,7 @@ using FacturaBit.Application.Abstractions;
 using FacturaBit.Application.DTOs;
 using FacturaBit.Application.Exceptions;
 using FacturaBit.Domain.Entities;
+using FacturaBit.Infrastructure.Persistence;
 
 namespace FacturaBit.Application.Features;
 
@@ -14,6 +15,7 @@ public sealed class ComplementoPagoService : IComplementoPagoService
     private const string MensajeTimbradoExitoso = "Complemento de pago timbrado correctamente.";
 
     private readonly ICertificateStorage _certificateStorage;
+    private readonly AppDBContext _db;
     private readonly IComplementoPagoXmlBuilder _xmlBuilder;
     private readonly ICfdiSigner _signer;
     private readonly ITimbradoService _timbradoService;
@@ -32,9 +34,10 @@ public sealed class ComplementoPagoService : IComplementoPagoService
         IAesEncryptionService encryptionService,
         IEntidadFiscalRepository entidadFiscalRepository,
         IComprobanteFiscalRepository comprobanteRepository,
-        ILogger<ComplementoPagoService> logger)
+        ILogger<ComplementoPagoService> logger, AppDBContext db)
     {
         _certificateStorage = certificateStorage;
+        _db = db;
         _xmlBuilder = xmlBuilder;
         _signer = signer;
         _timbradoService = timbradoService;
@@ -61,6 +64,8 @@ public sealed class ComplementoPagoService : IComplementoPagoService
         if (entidadFiscal is null)
             throw new FacturacionException("No existe una entidad fiscal registrada con el RFC emisor.");
 
+        complemento.FolioInterno = (await Folios.ReservarAsync(_db, entidadFiscal.Id, "cfdi", cancellationToken))
+            .ToString(System.Globalization.CultureInfo.InvariantCulture);
         DateTime utcNow = DateTime.UtcNow;
         ComprobanteFiscal comprobante = new()
         {
@@ -122,6 +127,7 @@ public sealed class ComplementoPagoService : IComplementoPagoService
                 MensajeTimbradoExitoso,
                 relativeXmlPath,
                 cancellationToken);
+            result.Folio = complemento.FolioInterno.PadLeft(6, '0');
             return result;
         }
         catch (OperationCanceledException)
@@ -161,17 +167,15 @@ public sealed class ComplementoPagoService : IComplementoPagoService
     {
         ValidarDisponibilidadTimbres(entidadFiscal);
 
-        if (!_certificateStorage.ExisteCertificado(rfc))
-            throw new FacturacionException($"No se encontró el certificado en Certificados/{rfc}/{rfc}.cer.");
-        if (!_certificateStorage.ExisteLlave(rfc))
-            throw new FacturacionException($"No se encontró la llave privada en Certificados/{rfc}/{rfc}.key.");
-
-        string certificatePath = _certificateStorage.ObtenerRutaCertificado(rfc);
-        string keyPath = _certificateStorage.ObtenerRutaLlave(rfc);
         CertificadoSelloDigital? storedCertificate =
             await _certificateRepository.ObtenerVigentePorRfcAsync(rfc, cancellationToken);
         if (storedCertificate is null)
             throw new FacturacionException("No existe un certificado de sello digital vigente registrado para el emisor.");
+
+        string certificatePath = _certificateStorage.ObtenerRutaCertificado(rfc, storedCertificate.ArchivoCer);
+        string keyPath = _certificateStorage.ObtenerRutaLlave(rfc, storedCertificate.ArchivoKey);
+        if (!File.Exists(certificatePath) || !File.Exists(keyPath))
+            throw new FacturacionException("No se encontraron los archivos .cer y .key del certificado vigente.");
 
         string certificatePassword;
         try

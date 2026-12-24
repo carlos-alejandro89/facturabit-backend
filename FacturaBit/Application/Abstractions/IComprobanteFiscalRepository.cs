@@ -13,6 +13,8 @@ public interface IComprobanteFiscalRepository
         int pagina,
         int tamanoPagina,
         CancellationToken cancellationToken);
+    Task<(int TimbresDisponibles, int CfdiEmitidos, int EntidadesFiscales, IReadOnlyCollection<ComprobanteFiscal> Recientes)>
+        ObtenerResumenPorRedComercialAsync(string redComercialGuid, CancellationToken cancellationToken);
     Task<ComprobanteFiscal?> ObtenerPorGuidYRedComercialAsync(
         string guid,
         string redComercialGuid,

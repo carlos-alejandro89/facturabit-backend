@@ -11,6 +11,7 @@ public interface IEntidadFiscalService
     Task<CrearEntidadFiscalDto> CrearAsync(CrearEntidadFiscalCommandDto request, CancellationToken cancellationToken);
     Task<EntidadFiscalDto?> ActualizarAsync(string guid, ActualizarEntidadFiscalDto request, CancellationToken cancellationToken);
     Task<EntidadFiscalDto> UpsertAsync(string redComercialGuid, UpsertEntidadFiscalDto request, CancellationToken cancellationToken);
+    Task<EntidadFiscalDto> ActualizarIdentidadVisualAsync(string guid, string redComercialGuid, IdentidadVisualEntidadFiscalDto request, CancellationToken cancellationToken);
     Task<bool> EliminarAsync(string guid, CancellationToken cancellationToken);
     Task<bool> EliminarAsync(string guid, string redComercialGuid, CancellationToken cancellationToken);
 }

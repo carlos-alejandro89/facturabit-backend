@@ -33,6 +33,9 @@ namespace FacturaBit.Domain.Entities;
         public string? TelefonoComercial { get; set; }
         public string? TelefonoComercial2 { get; set; }
         public string? CorreoComercial { get; set; }
+        [MaxLength(30)]
+        public string PlantillaPdf { get; set; } = "carti-verde";
+        public string? LogoBase64 { get; set; }
         
         public string Guid { get; set; }
         public DateTime CreatedAt { get; set; }

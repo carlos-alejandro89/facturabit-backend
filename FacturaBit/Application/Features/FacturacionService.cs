@@ -5,6 +5,7 @@ using FacturaBit.Application.Abstractions;
 using FacturaBit.Application.DTOs;
 using FacturaBit.Application.Exceptions;
 using FacturaBit.Domain.Entities;
+using FacturaBit.Infrastructure.Persistence;
 
 namespace FacturaBit.Application.Features;
 
@@ -13,6 +14,7 @@ public sealed class FacturacionService : IFacturacionService
     private const int EstatusSolicitudTimbradoId = 1;
     private const string MensajeTimbradoExitoso = "CFDI timbrado correctamente.";
     private readonly ICertificateStorage _certificateStorage;
+    private readonly AppDBContext _db;
     private readonly ICfdiXmlBuilder _xmlBuilder;
     private readonly ICfdiSigner _signer;
     private readonly ITimbradoService _timbradoService;
@@ -21,6 +23,7 @@ public sealed class FacturacionService : IFacturacionService
     private readonly ILogger<FacturacionService> _logger;
     private readonly IEntidadFiscalRepository _entidadFiscalRepository;
     private readonly IComprobanteFiscalRepository _comprobanteRepository;
+    private readonly IDocumentPdfService _documentPdfService;
 
     public FacturacionService(
         ICertificateStorage certificateStorage,
@@ -31,9 +34,11 @@ public sealed class FacturacionService : IFacturacionService
         IAesEncryptionService encryptionService,
         ILogger<FacturacionService> logger,
         IEntidadFiscalRepository entidadFiscalRepository,
-        IComprobanteFiscalRepository comprobanteRepository)
+        IComprobanteFiscalRepository comprobanteRepository,
+        IDocumentPdfService documentPdfService, AppDBContext db)
     {
         _certificateStorage = certificateStorage;
+        _db = db;
         _xmlBuilder = xmlBuilder;
         _signer = signer;
         _timbradoService = timbradoService;
@@ -42,6 +47,7 @@ public sealed class FacturacionService : IFacturacionService
         _logger = logger;
         _entidadFiscalRepository = entidadFiscalRepository;
         _comprobanteRepository = comprobanteRepository;
+        _documentPdfService = documentPdfService;
     }
 
     public async Task<FacturacionResultDto> EmitirAsync(
@@ -58,6 +64,8 @@ public sealed class FacturacionService : IFacturacionService
             throw new FacturacionException("No existe una entidad fiscal registrada con el RFC emisor.");
         }
 
+        invoice.FolioInterno = (await Folios.ReservarAsync(_db, entidadFiscal.Id, "cfdi", cancellationToken))
+            .ToString(System.Globalization.CultureInfo.InvariantCulture);
         DateTime utcNow = DateTime.UtcNow;
         ComprobanteFiscal comprobante = new()
         {
@@ -119,6 +127,10 @@ public sealed class FacturacionService : IFacturacionService
                 MensajeTimbradoExitoso,
                 relativeXmlPath,
                 cancellationToken);
+            string stampedXml = Encoding.UTF8.GetString(Convert.FromBase64String(result.CfdiXmlBase64));
+            result.PdfBase64 = Convert.ToBase64String(await _documentPdfService.GenerarCfdiAsync(
+                stampedXml, entidadFiscal, cancellationToken));
+            result.Folio = invoice.FolioInterno.PadLeft(6, '0');
             return result;
         }
         catch (OperationCanceledException)
@@ -160,24 +172,17 @@ public sealed class FacturacionService : IFacturacionService
         ValidarInformacionGlobal(invoice, esGlobal);
         ValidarDisponibilidadTimbres(entidadFiscal);
 
-        if (!_certificateStorage.ExisteCertificado(rfc))
-        {
-            throw new FacturacionException($"No se encontró el certificado en Certificados/{rfc}/{rfc}.cer.");
-        }
-
-        if (!_certificateStorage.ExisteLlave(rfc))
-        {
-            throw new FacturacionException($"No se encontró la llave privada en Certificados/{rfc}/{rfc}.key.");
-        }
-
-        string certificatePath = _certificateStorage.ObtenerRutaCertificado(rfc);
-        string keyPath = _certificateStorage.ObtenerRutaLlave(rfc);
         Domain.Entities.CertificadoSelloDigital? storedCertificate =
             await _certificateRepository.ObtenerVigentePorRfcAsync(rfc, cancellationToken);
         if (storedCertificate is null)
         {
             throw new FacturacionException("No existe un certificado de sello digital vigente registrado para el emisor.");
         }
+
+        string certificatePath = _certificateStorage.ObtenerRutaCertificado(rfc, storedCertificate.ArchivoCer);
+        string keyPath = _certificateStorage.ObtenerRutaLlave(rfc, storedCertificate.ArchivoKey);
+        if (!File.Exists(certificatePath) || !File.Exists(keyPath))
+            throw new FacturacionException("No se encontraron los archivos .cer y .key del certificado vigente.");
 
         string certificatePassword;
         try

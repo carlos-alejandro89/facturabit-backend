@@ -23,8 +23,16 @@ public sealed class EntidadFiscalDto
     public string? TelefonoComercial { get; init; }
     public string? TelefonoComercial2 { get; init; }
     public string? CorreoComercial { get; init; }
+    public required string PlantillaPdf { get; init; }
+    public string? LogoBase64 { get; init; }
     public DateTime CreatedAt { get; init; }
     public DateTime UpdatedAt { get; init; }
+}
+
+public sealed class IdentidadVisualEntidadFiscalDto
+{
+    public required string PlantillaPdf { get; init; }
+    public string? LogoBase64 { get; init; }
 }
 
 public sealed class CrearEntidadFiscalDto

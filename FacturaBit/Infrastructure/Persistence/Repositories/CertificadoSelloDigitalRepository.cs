@@ -68,4 +68,31 @@ public sealed class CertificadoSelloDigitalRepository : ICertificadoSelloDigital
         _dbContext.Add(certificado);
         await _dbContext.SaveChangesAsync(cancellationToken);
     }
+
+    public Task<CertificadoSelloDigital?> ObtenerPorIdRfcYRedComercialAsync(
+        int id,
+        string rfc,
+        string redComercialGuid,
+        CancellationToken cancellationToken) => _dbContext.Set<CertificadoSelloDigital>()
+            .Include(item => item.EntidadFiscal)
+            .SingleOrDefaultAsync(item => item.Id == id
+                && item.EntidadFiscal.Rfc == rfc
+                && item.EntidadFiscal.RedesComerciales.Any(relation =>
+                    relation.RedComercial.Guid == redComercialGuid), cancellationToken);
+
+    public Task GuardarCambiosAsync(CancellationToken cancellationToken) =>
+        _dbContext.SaveChangesAsync(cancellationToken);
+
+    public Task<bool> ExisteOtroActivoConArchivosAsync(
+        int certificadoId,
+        int entidadFiscalId,
+        string archivoCer,
+        string archivoKey,
+        CancellationToken cancellationToken) => _dbContext.Set<CertificadoSelloDigital>()
+            .AsNoTracking()
+            .AnyAsync(item => item.Id != certificadoId
+                && item.EntidadFiscalId == entidadFiscalId
+                && item.ArchivoCer == archivoCer
+                && item.ArchivoKey == archivoKey,
+                cancellationToken);
 }

@@ -1,7 +1,9 @@
+using FacturaBit.Domain.Entities;
+
 namespace FacturaBit.Application.Abstractions;
 
 public interface IDocumentPdfService
 {
-    byte[] GenerarCfdi(string xml);
+    Task<byte[]> GenerarCfdiAsync(string xml, EntidadFiscal? entidadFiscal = null, CancellationToken cancellationToken = default);
     byte[] GenerarAcuseCancelacion(string xml);
 }

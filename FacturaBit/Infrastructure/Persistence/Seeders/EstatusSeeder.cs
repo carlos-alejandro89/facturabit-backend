@@ -19,7 +19,9 @@ public static class EstatusSeeder
             new Estatus { Id = 7, NombreEstatus = "RECHAZADO", DescripcionEstatus = "El receptor negó la cancelación. La factura se mantiene Vigente.", CreatedAt = seedDate, UpdatedAt = seedDate, Guid = "e72b56b8-5c62-4f3e-d526-3726d546e800" },
             new Estatus { Id = 8, NombreEstatus = "ERROR", DescripcionEstatus = "Ocurrió un error al generar, validar o timbrar el XML.", CreatedAt = seedDate, UpdatedAt = seedDate, Guid = "f83c67c9-6d73-404f-e637-4837e657f911" },
             new Estatus { Id = 9, NombreEstatus = "COMPLETADA", DescripcionEstatus = "La operación se completó satisfactoriamente.", CreatedAt = seedDate, UpdatedAt = seedDate, Guid = "a9c3ee31-6bb3-4e4c-8d12-80a455bd635f" },
-            new Estatus { Id = 10, NombreEstatus = "REEMBOLSADA", DescripcionEstatus = "El importe de la operación fue reembolsado al cliente.", CreatedAt = seedDate, UpdatedAt = seedDate, Guid = "a00daf3a-eaed-48c9-bc4d-247013e48980" }
+            new Estatus { Id = 10, NombreEstatus = "REEMBOLSADA", DescripcionEstatus = "El importe de la operación fue reembolsado al cliente.", CreatedAt = seedDate, UpdatedAt = seedDate, Guid = "a00daf3a-eaed-48c9-bc4d-247013e48980" },
+            new Estatus { Id = 11, NombreEstatus = "FACTURADO", DescripcionEstatus = "Factura generada a partir de una cotización.", CreatedAt = seedDate, UpdatedAt = seedDate, Guid = "9f805572-e48e-49ff-886d-97b4c8f94085" }
+            
         );
     }
 }

@@ -7,10 +7,14 @@ namespace FacturaBit.Application.Features;
 public sealed class CertificadoDigitalService : ICertificadoDigitalService
 {
     private readonly ICertificadoSelloDigitalRepository _repository;
+    private readonly ICertificateStorage _storage;
 
-    public CertificadoDigitalService(ICertificadoSelloDigitalRepository repository)
+    public CertificadoDigitalService(
+        ICertificadoSelloDigitalRepository repository,
+        ICertificateStorage storage)
     {
         _repository = repository;
+        _storage = storage;
     }
 
     public async Task<IReadOnlyCollection<CertificadoDigitalDto>?> ObtenerPorEmisorAsync(
@@ -44,5 +48,35 @@ public sealed class CertificadoDigitalService : ICertificadoDigitalService
                 Vigente = vigente
             };
         }).ToArray();
+    }
+
+    public async Task<bool> EliminarAsync(
+        int id,
+        string rfc,
+        string redComercialGuid,
+        CancellationToken cancellationToken)
+    {
+        CertificadoSelloDigital? certificado = await _repository.ObtenerPorIdRfcYRedComercialAsync(
+            id, rfc, redComercialGuid, cancellationToken);
+        if (certificado is null) return false;
+
+        bool archivosCompartidos = await _repository.ExisteOtroActivoConArchivosAsync(
+            certificado.Id,
+            certificado.EntidadFiscalId,
+            certificado.ArchivoCer,
+            certificado.ArchivoKey,
+            cancellationToken);
+        if (!archivosCompartidos)
+        {
+            await _storage.MoverCertificadoALaPapeleraAsync(
+                rfc,
+                certificado.ArchivoCer,
+                certificado.ArchivoKey,
+                certificado.Id,
+                cancellationToken);
+        }
+        certificado.DeletedAt = DateTime.UtcNow;
+        await _repository.GuardarCambiosAsync(cancellationToken);
+        return true;
     }
 }

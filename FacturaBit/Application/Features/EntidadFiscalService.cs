@@ -306,6 +306,34 @@ public sealed class EntidadFiscalService : IEntidadFiscalService
         return true;
     }
 
+    public async Task<EntidadFiscalDto> ActualizarIdentidadVisualAsync(
+        string guid,
+        string redComercialGuid,
+        IdentidadVisualEntidadFiscalDto request,
+        CancellationToken cancellationToken)
+    {
+        EntidadFiscal entity = await _repository.ObtenerPorGuidYRedComercialGuidAsync(
+            guid, redComercialGuid, true, cancellationToken)
+            ?? throw new EntidadNoEncontradaException("El emisor no existe o no pertenece a la organización actual.");
+
+        string template = request.PlantillaPdf.Trim().ToLowerInvariant();
+        if (template is not ("clasica" or "carti-verde" or "softi"))
+            throw new ArgumentException("La plantilla seleccionada no es válida.");
+
+        string? logo = string.IsNullOrWhiteSpace(request.LogoBase64) ? null : request.LogoBase64.Trim();
+        if (logo is not null && !logo.StartsWith("data:image/png;base64,", StringComparison.OrdinalIgnoreCase)
+            && !logo.StartsWith("data:image/jpeg;base64,", StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("El logotipo debe ser una imagen PNG o JPG válida.");
+        if (logo is not null && logo.Length > 2_800_000)
+            throw new ArgumentException("El logotipo no puede superar 2 MB.");
+
+        entity.PlantillaPdf = template;
+        entity.LogoBase64 = logo;
+        entity.UpdatedAt = DateTime.UtcNow;
+        await _repository.GuardarCambiosAsync(cancellationToken);
+        return Mapear(entity);
+    }
+
     public async Task<bool> EliminarAsync(
         string guid,
         string redComercialGuid,
@@ -348,6 +376,8 @@ public sealed class EntidadFiscalService : IEntidadFiscalService
             TelefonoComercial = entity.TelefonoComercial,
             TelefonoComercial2 = entity.TelefonoComercial2,
             CorreoComercial = entity.CorreoComercial,
+            PlantillaPdf = entity.PlantillaPdf,
+            LogoBase64 = entity.LogoBase64,
             CreatedAt = entity.CreatedAt,
             UpdatedAt = entity.UpdatedAt
         };

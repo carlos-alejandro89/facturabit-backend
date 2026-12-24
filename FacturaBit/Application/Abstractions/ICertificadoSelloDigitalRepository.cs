@@ -15,4 +15,16 @@ public interface ICertificadoSelloDigitalRepository
         string redComercialGuid,
         CancellationToken cancellationToken);
     Task InsertarAsync(CertificadoSelloDigital certificado, CancellationToken cancellationToken);
+    Task<CertificadoSelloDigital?> ObtenerPorIdRfcYRedComercialAsync(
+        int id,
+        string rfc,
+        string redComercialGuid,
+        CancellationToken cancellationToken);
+    Task<bool> ExisteOtroActivoConArchivosAsync(
+        int certificadoId,
+        int entidadFiscalId,
+        string archivoCer,
+        string archivoKey,
+        CancellationToken cancellationToken);
+    Task GuardarCambiosAsync(CancellationToken cancellationToken);
 }

@@ -296,6 +296,10 @@ namespace FacturaBit.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("entidad_fiscal_id");
 
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
                     b.Property<string>("HuellaDigital")
                         .IsRequired()
                         .HasColumnType("text")
@@ -697,6 +701,15 @@ namespace FacturaBit.Infrastructure.Persistence.Migrations
                             DescripcionEstatus = "El importe de la operación fue reembolsado al cliente.",
                             Guid = "a00daf3a-eaed-48c9-bc4d-247013e48980",
                             NombreEstatus = "REEMBOLSADA",
+                            UpdatedAt = new DateTime(2026, 8, 21, 20, 21, 33, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 11,
+                            CreatedAt = new DateTime(2026, 8, 21, 20, 21, 33, 0, DateTimeKind.Utc),
+                            DescripcionEstatus = "Factura generada a partir de una cotización.",
+                            Guid = "9f805572-e48e-49ff-886d-97b4c8f94085",
+                            NombreEstatus = "FACTURADO",
                             UpdatedAt = new DateTime(2026, 8, 21, 20, 21, 33, 0, DateTimeKind.Utc)
                         });
                 });
@@ -2301,6 +2314,40 @@ namespace FacturaBit.Infrastructure.Persistence.Migrations
                     b.Navigation("EntidadFiscal");
 
                     b.Navigation("RedComercial");
+                });
+
+            modelBuilder.Entity("FacturaBit.Domain.Entities.Cotizacion", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("integer").HasColumnName("id");
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                    b.Property<Guid>("Guid").HasColumnType("uuid").HasColumnName("guid");
+                    b.Property<Guid?>("CfdiUuid").HasColumnType("uuid").HasColumnName("cfdi_uuid");
+                    b.Property<long>("Folio").HasColumnType("bigint").HasColumnName("folio");
+                    b.HasIndex("EntidadFiscalId", "Folio").IsUnique().HasDatabaseName("ix_cotizaciones_entidad_fiscal_id_folio");
+                    b.Property<int>("EntidadFiscalId").HasColumnType("integer").HasColumnName("entidad_fiscal_id");
+                    b.Property<int>("EstatusId").HasColumnType("integer").HasColumnName("estatus_id");
+                    b.Property<int>("RedComercialId").HasColumnType("integer").HasColumnName("red_comercial_id");
+                    b.Property<DateTime>("CreatedAt").HasColumnType("timestamp with time zone").HasColumnName("created_at");
+                    b.Property<JsonDocument>("Contenido").IsRequired().HasColumnType("jsonb").HasColumnName("contenido");
+                    b.Property<string>("ReceptorNombre").IsRequired().HasMaxLength(180).HasColumnType("character varying(180)").HasColumnName("receptor_nombre");
+                    b.Property<string>("ReceptorRfc").IsRequired().HasMaxLength(13).HasColumnType("character varying(13)").HasColumnName("receptor_rfc");
+                    b.HasKey("Id").HasName("pk_cotizaciones");
+                    b.HasIndex("Guid").IsUnique().HasDatabaseName("ix_cotizaciones_guid");
+                    b.HasIndex("EntidadFiscalId").HasDatabaseName("ix_cotizaciones_entidad_fiscal_id");
+                    b.HasIndex("EstatusId").HasDatabaseName("ix_cotizaciones_estatus_id");
+                    b.HasIndex("RedComercialId").HasDatabaseName("ix_cotizaciones_red_comercial_id");
+                    b.ToTable("cotizaciones", (string)null);
+                    b.HasOne("FacturaBit.Domain.Entities.EntidadFiscal", "Emisor").WithMany()
+                        .HasForeignKey("EntidadFiscalId").OnDelete(DeleteBehavior.Restrict).IsRequired()
+                        .HasConstraintName("fk_cotizaciones_entidades_fiscales_entidad_fiscal_id");
+                    b.HasOne("FacturaBit.Domain.Entities.Estatus", "Estatus").WithMany()
+                        .HasForeignKey("EstatusId").OnDelete(DeleteBehavior.Restrict).IsRequired()
+                        .HasConstraintName("fk_cotizaciones_estatus_estatus_id");
+                    b.HasOne("FacturaBit.Domain.Entities.RedComercial", null).WithMany()
+                        .HasForeignKey("RedComercialId").OnDelete(DeleteBehavior.Restrict).IsRequired()
+                        .HasConstraintName("fk_cotizaciones_redes_comeciales_red_comercial_id");
+                    b.Navigation("Emisor");
+                    b.Navigation("Estatus");
                 });
 
             modelBuilder.Entity("FacturaBit.Domain.Entities.EntidadFiscal", b =>

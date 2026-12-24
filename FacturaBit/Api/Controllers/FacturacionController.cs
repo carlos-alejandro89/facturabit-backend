@@ -6,6 +6,9 @@ using FacturaBit.Application.Exceptions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
+using FacturaBit.Domain.Entities;
+using FacturaBit.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 namespace FacturaBit.Api.Controllers;
 
@@ -153,7 +156,9 @@ public sealed class FacturacionController : ControllerBase
     [EnableRateLimiting("ApiClients")]
     public async Task<ActionResult<ApiResponse<FacturacionResultDto>>> EmitirCfdi(
         InvoiceModelDto invoice,
+        [FromServices] AppDBContext db,
         [FromQuery] bool esGlobal = false,
+        [FromQuery] Guid? cotizacionGuid = null,
         CancellationToken cancellationToken = default)
     {
         try
@@ -169,7 +174,40 @@ public sealed class FacturacionController : ControllerBase
                 }
             }
 
+            await using var transaction = cotizacionGuid.HasValue
+                ? await db.Database.BeginTransactionAsync(cancellationToken) : null;
+            Cotizacion? cotizacion = null;
+            int estadoFacturado = 0;
+            if (cotizacionGuid.HasValue)
+            {
+                string? red = User.FindFirstValue("red_comercial_guid");
+                if (string.IsNullOrWhiteSpace(red)) return Unauthorized();
+                var locked = await db.Set<Cotizacion>().FromSqlInterpolated($"""
+                    SELECT c.* FROM cotizaciones c
+                    JOIN redes_comeciales r ON r.id = c.red_comercial_id
+                    WHERE c.guid = {cotizacionGuid.Value} AND r.guid = {red}
+                    FOR UPDATE OF c
+                    """).ToListAsync(cancellationToken);
+                cotizacion = locked.SingleOrDefault();
+                if (cotizacion is null) return NotFound(Respuesta<FacturacionResultDto>(false, "No se encontró la cotización.", 404, null));
+                if (cotizacion.CfdiUuid.HasValue)
+                    return Conflict(Respuesta<FacturacionResultDto>(false, "Esta cotización ya fue facturada.", 409, null));
+                bool emisorValido = await db.Set<EntidadFiscal>().AnyAsync(e => e.Id == cotizacion.EntidadFiscalId &&
+                    e.Rfc == invoice.RfcEmisor && e.RedesComerciales.Any(r => r.RedComercial.Guid == red), cancellationToken);
+                if (!emisorValido || !string.Equals(cotizacion.ReceptorRfc, invoice.RfcReceptor, StringComparison.OrdinalIgnoreCase))
+                    return BadRequest(Respuesta<FacturacionResultDto>(false, "El emisor y receptor deben coincidir con la cotización.", 400, null));
+                estadoFacturado = await db.Set<Estatus>().Where(e => e.Guid == Cotizacion.Facturada)
+                    .Select(e => e.Id).SingleAsync(cancellationToken);
+            }
+
             FacturacionResultDto result = await _service.EmitirAsync(invoice, esGlobal, cancellationToken);
+            if (cotizacion is not null)
+            {
+                cotizacion.EstatusId = estadoFacturado;
+                cotizacion.CfdiUuid = Guid.Parse(result.Uuid);
+                await db.SaveChangesAsync(CancellationToken.None);
+                await transaction!.CommitAsync(CancellationToken.None);
+            }
             return Ok(Respuesta(true, "CFDI timbrado correctamente.", StatusCodes.Status200OK, result));
         }
         catch (FacturacionException exception)

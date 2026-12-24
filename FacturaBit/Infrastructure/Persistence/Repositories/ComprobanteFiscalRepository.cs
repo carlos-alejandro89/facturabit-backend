@@ -67,6 +67,36 @@ public sealed class ComprobanteFiscalRepository : IComprobanteFiscalRepository
         return (items, total);
     }
 
+    public async Task<(int TimbresDisponibles, int CfdiEmitidos, int EntidadesFiscales, IReadOnlyCollection<ComprobanteFiscal> Recientes)>
+        ObtenerResumenPorRedComercialAsync(string redComercialGuid, CancellationToken cancellationToken)
+    {
+        IQueryable<EntidadFiscal> entidades = _dbContext.Set<EntidadFiscal>()
+            .AsNoTracking()
+            .Where(entity => entity.RedesComerciales.Any(relation =>
+                relation.RedComercial.Guid == redComercialGuid));
+
+        int entidadesFiscales = await entidades.CountAsync(cancellationToken);
+        int timbresDisponibles = await entidades.SumAsync(
+            entity => (int?)entity.TimbresDisponibles, cancellationToken) ?? 0;
+
+        IQueryable<ComprobanteFiscal> comprobantes = _dbContext.Set<ComprobanteFiscal>()
+            .AsNoTracking()
+            .Where(item => item.EntidadFiscal.RedesComerciales.Any(relation =>
+                relation.RedComercial.Guid == redComercialGuid));
+
+        int cfdiEmitidos = await comprobantes.CountAsync(item => item.Success, cancellationToken);
+        ComprobanteFiscal[] recientes = await comprobantes
+            .Include(item => item.EntidadFiscal)
+            .Include(item => item.EstatusCfdi)
+            .OrderByDescending(item => item.FechaTimbrado > DateTime.UnixEpoch
+                ? item.FechaTimbrado
+                : item.CreatedAt)
+            .Take(5)
+            .ToArrayAsync(cancellationToken);
+
+        return (timbresDisponibles, cfdiEmitidos, entidadesFiscales, recientes);
+    }
+
     public Task<ComprobanteFiscal?> ObtenerPorGuidYRedComercialAsync(
         string guid,
         string redComercialGuid,

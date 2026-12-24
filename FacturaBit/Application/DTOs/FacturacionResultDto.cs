@@ -10,6 +10,8 @@ public sealed class FacturacionResultDto
     public required string FechaTimbrado { get; init; }
     public required string CadenaOriginalSat { get; init; }
     public required string CfdiXmlBase64 { get; init; }
+    public string? PdfBase64 { get; set; }
+    public string? Folio { get; set; }
 }
 
 public sealed class CancelacionResultDto

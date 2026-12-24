@@ -62,6 +62,7 @@ public sealed class CfdiXmlBuilder : ICfdiXmlBuilder
 
         XElement conceptos = new(Cfdi + "Conceptos");
         List<ImpuestoAgrupado> traslados = [];
+        List<ImpuestoAgrupado> retenciones = [];
 
         foreach (ConceptoDto concepto in invoice.Conceptos)
         {
@@ -106,12 +107,19 @@ public sealed class CfdiXmlBuilder : ICfdiXmlBuilder
                 XElement retencionesElement = new(Cfdi + "Retenciones");
                 foreach (ImpuestoDto retencion in concepto.Retenciones)
                 {
+                    string tasa = Tasa(retencion.TasaOCuota);
                     retencionesElement.Add(new XElement(Cfdi + "Retencion",
                         new XAttribute("Base", Decimal6(retencion.BaseImpuesto)),
                         new XAttribute("Impuesto", retencion.Impuesto),
                         new XAttribute("TipoFactor", "Tasa"),
-                        new XAttribute("TasaOCuota", Tasa(retencion.TasaOCuota)),
+                        new XAttribute("TasaOCuota", tasa),
                         new XAttribute("Importe", Decimal6(retencion.ImporteImpuesto))));
+
+                    retenciones.Add(new ImpuestoAgrupado(
+                        retencion.Impuesto,
+                        tasa,
+                        retencion.BaseImpuesto,
+                        retencion.ImporteImpuesto));
                 }
                 impuestosConcepto.Add(retencionesElement);
             }
@@ -127,7 +135,20 @@ public sealed class CfdiXmlBuilder : ICfdiXmlBuilder
         comprobante.Add(conceptos);
 
         XElement impuestosGlobales = new(Cfdi + "Impuestos",
+            retenciones.Count > 0 ? new XAttribute("TotalImpuestosRetenidos", Dinero(invoice.Retenciones)) : null,
             new XAttribute("TotalImpuestosTrasladados", Dinero(invoice.Impuestos)));
+        if (retenciones.Count > 0)
+        {
+            XElement retencionesGlobales = new(Cfdi + "Retenciones");
+            foreach (var group in retenciones.GroupBy(item => item.Impuesto))
+            {
+                retencionesGlobales.Add(new XElement(Cfdi + "Retencion",
+                    new XAttribute("Impuesto", group.Key),
+                    new XAttribute("Importe", Dinero(group.Sum(item => item.Importe)))));
+            }
+            impuestosGlobales.Add(retencionesGlobales);
+        }
+
         XElement trasladosGlobales = new(Cfdi + "Traslados");
 
         foreach (var group in traslados.GroupBy(item => new { item.Impuesto, item.Tasa }))

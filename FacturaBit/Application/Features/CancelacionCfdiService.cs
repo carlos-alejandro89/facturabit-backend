@@ -78,7 +78,9 @@ public sealed class CancelacionCfdiService : ICancelacionCfdiService
                 "No existe un certificado de sello digital vigente registrado para el emisor.");
         }
 
-        if (!_certificateStorage.ExisteCertificado(rfc) || !_certificateStorage.ExisteLlave(rfc))
+        string certificatePath = _certificateStorage.ObtenerRutaCertificado(rfc, certificate.ArchivoCer);
+        string keyPath = _certificateStorage.ObtenerRutaLlave(rfc, certificate.ArchivoKey);
+        if (!File.Exists(certificatePath) || !File.Exists(keyPath))
         {
             throw new FacturacionException(
                 "No se encontraron los archivos .cer y .key configurados para el emisor.");
@@ -105,8 +107,10 @@ public sealed class CancelacionCfdiService : ICancelacionCfdiService
             FolioSustitucion = folioSustitucion,
             RfcReceptor = NormalizarRfcReceptor(comprobante.ReceptorRfc),
             Total = ObtenerTotal(comprobante.JsonRequest),
-            CertificadoBase64 = await _certificateStorage.LeerCertificadoBase64Async(rfc, cancellationToken),
-            LlaveBase64 = await _certificateStorage.LeerLlaveBase64Async(rfc, cancellationToken),
+            CertificadoBase64 = await _certificateStorage.LeerCertificadoBase64Async(
+                rfc, certificate.ArchivoCer, cancellationToken),
+            LlaveBase64 = await _certificateStorage.LeerLlaveBase64Async(
+                rfc, certificate.ArchivoKey, cancellationToken),
             Password = password
         };
 

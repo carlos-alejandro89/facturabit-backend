@@ -209,6 +209,36 @@ public sealed class EntidadesFiscalesController : ControllerBase
             : NotFound(Respuesta<bool>(false, "La entidad fiscal no existe.", StatusCodes.Status404NotFound, false));
     }
 
+    [HttpPut("{guid}/identidad-visual")]
+    public async Task<ActionResult<ApiResponse<EntidadFiscalDto>>> ActualizarIdentidadVisual(
+        string guid,
+        ActualizarIdentidadVisualRequest request,
+        CancellationToken cancellationToken)
+    {
+        string? redComercialGuid = ObtenerRedComercialGuid();
+        if (redComercialGuid is null)
+            return Unauthorized(Respuesta<EntidadFiscalDto>(false, "La sesión no contiene una organización válida.", 401, null));
+
+        try
+        {
+            EntidadFiscalDto entity = await _service.ActualizarIdentidadVisualAsync(
+                guid, redComercialGuid, new IdentidadVisualEntidadFiscalDto
+                {
+                    PlantillaPdf = request.PlantillaPdf,
+                    LogoBase64 = request.LogoBase64
+                }, cancellationToken);
+            return Ok(Respuesta(true, "Identidad visual actualizada correctamente.", 200, entity));
+        }
+        catch (EntidadNoEncontradaException exception)
+        {
+            return NotFound(Respuesta<EntidadFiscalDto>(false, exception.Message, 404, null));
+        }
+        catch (ArgumentException exception)
+        {
+            return BadRequest(Respuesta<EntidadFiscalDto>(false, exception.Message, 400, null));
+        }
+    }
+
     private static ApiResponse<T> Respuesta<T>(bool success, string mensaje, int httpCode, T? data)
     {
         return new ApiResponse<T>

@@ -3,7 +3,7 @@
     public class ComplementoPagoDto
     {
         public string Serie { get; set; }
-        public string FolioInterno { get; set; }
+        public string FolioInterno { get; set; } = string.Empty;
         public DateTime Fecha { get; set; }
         public string CveFormaPago { get; set; }
         public string FormaPago { get; set; }

@@ -131,8 +131,6 @@ public sealed class EmisoresController : ControllerBase
                     StatusCodes.Status404NotFound));
             }
 
-            string storedFileName = $"{normalizedRfc}.cer";
-            string storedKeyFileName = $"{normalizedRfc}.key";
             await using MemoryStream certificateStream = new();
             await using MemoryStream keyStream = new();
             await request.Certificado.CopyToAsync(certificateStream, cancellationToken);
@@ -141,6 +139,8 @@ public sealed class EmisoresController : ControllerBase
             byte[] certificateData = certificateStream.ToArray();
             byte[] keyData = keyStream.ToArray();
             CertificateInfo certificateInfo = _openSsl.InfoCertificado(certificateData);
+            string storedFileName = $"{normalizedRfc}_{certificateInfo.NumeroSerie}.cer";
+            string storedKeyFileName = $"{normalizedRfc}_{certificateInfo.NumeroSerie}.key";
             DateTime currentDate = DateTime.Now;
 
             if (currentDate < certificateInfo.ValidoDesde)
@@ -178,6 +178,8 @@ public sealed class EmisoresController : ControllerBase
 
             await _certificateStorage.GuardarCertificadoYLlaveAsync(
                 normalizedRfc,
+                storedFileName,
+                storedKeyFileName,
                 certificateData,
                 keyData,
                 cancellationToken);
@@ -213,6 +215,42 @@ public sealed class EmisoresController : ControllerBase
         {
             return BadRequest(CrearRespuestaError(exception.Message));
         }
+    }
+
+    [HttpDelete("{rfc}/certificados/{id:int}")]
+    public async Task<ActionResult<ApiResponse<object>>> EliminarCertificado(
+        string rfc,
+        int id,
+        CancellationToken cancellationToken)
+    {
+        string? redComercialGuid = User.FindFirstValue("red_comercial_guid");
+        if (string.IsNullOrWhiteSpace(redComercialGuid))
+            return Unauthorized(new ApiResponse<object>
+            {
+                Success = false,
+                Mensaje = "La sesión no contiene una organización válida.",
+                HttpCode = StatusCodes.Status401Unauthorized
+            });
+
+        bool deleted = await _certificateService.EliminarAsync(
+            id,
+            _certificateStorage.NormalizarRfc(rfc),
+            redComercialGuid,
+            cancellationToken);
+        if (!deleted)
+            return NotFound(new ApiResponse<object>
+            {
+                Success = false,
+                Mensaje = "El certificado no existe o no pertenece a la organización actual.",
+                HttpCode = StatusCodes.Status404NotFound
+            });
+
+        return Ok(new ApiResponse<object>
+        {
+            Success = true,
+            Mensaje = "Certificado enviado a la papelera correctamente.",
+            HttpCode = StatusCodes.Status200OK
+        });
     }
 
     private static ApiResponse<CertificadoResponse> CrearRespuestaCertificado(

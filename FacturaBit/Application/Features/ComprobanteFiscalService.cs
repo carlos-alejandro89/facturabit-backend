@@ -21,6 +21,22 @@ public sealed class ComprobanteFiscalService : IComprobanteFiscalService
         _pdfService = pdfService;
     }
 
+    public async Task<DashboardResumenDto> ObtenerResumenAsync(
+        string redComercialGuid,
+        CancellationToken cancellationToken)
+    {
+        var resumen = await _repository.ObtenerResumenPorRedComercialAsync(
+            redComercialGuid, cancellationToken);
+
+        return new DashboardResumenDto
+        {
+            TimbresDisponibles = resumen.TimbresDisponibles,
+            CfdiEmitidos = resumen.CfdiEmitidos,
+            EntidadesFiscales = resumen.EntidadesFiscales,
+            ComprobantesRecientes = resumen.Recientes.Select(Mapear).ToArray()
+        };
+    }
+
     public async Task<ComprobanteArchivoDto?> ObtenerPdfAsync(
         string guid,
         string redComercialGuid,
@@ -34,7 +50,7 @@ public sealed class ComprobanteFiscalService : IComprobanteFiscalService
         return new ComprobanteArchivoDto
         {
             NombreArchivo = Path.ChangeExtension(Path.GetFileName(entity.PathXmlCfdi), ".pdf"),
-            Contenido = _pdfService.GenerarCfdi(xml),
+            Contenido = await _pdfService.GenerarCfdiAsync(xml, entity.EntidadFiscal, cancellationToken),
             ContentType = "application/pdf"
         };
     }

@@ -220,6 +220,8 @@ builder.Services.AddScoped<ICancelacionCfdiService, CancelacionCfdiService>();
 builder.Services.AddScoped<IConsultaEstatusCfdiService, ConsultaEstatusCfdiService>();
 builder.Services.AddScoped<IBorradorService, BorradorService>();
 builder.Services.AddScoped<IBorradorRepository, BorradorRepository>();
+builder.Services.AddScoped<IReceptorService, ReceptorService>();
+builder.Services.AddScoped<IReceptorRepository, ReceptorRepository>();
 builder.Services.Configure<SatConsultaEstatusOptions>(
     builder.Configuration.GetSection(SatConsultaEstatusOptions.SectionName));
 builder.Services.AddHttpClient<ISatConsultaEstatusClient, SatConsultaEstatusClient>(client =>

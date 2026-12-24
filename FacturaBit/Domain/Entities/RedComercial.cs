@@ -15,4 +15,5 @@ public class RedComercial : IEntity
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
     public ICollection<RedComercialEntidadFiscal> EntidadesFiscales { get; set; } = [];
+    public ICollection<Receptor> Receptores { get; set; } = [];
 }

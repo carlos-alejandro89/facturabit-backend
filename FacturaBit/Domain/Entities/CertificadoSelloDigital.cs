@@ -21,4 +21,5 @@ public class CertificadoSelloDigital : IEntity
     public int TamanoClave {get; set;} 
     public string NumeroSerie {get; set;} 
     public string HuellaDigital {get; set;} 
+    public DateTime? DeletedAt { get; set; }
 }
