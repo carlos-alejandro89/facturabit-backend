@@ -185,20 +185,19 @@ public sealed class DocumentPdfService : IDocumentPdfService
                 })));
                 col.Item().Element(box => RoundedBox(box, Colors.White, border, radius, 1, body => body.Table(table =>
                 {
-                    table.ColumnsDefinition(c => { c.ConstantColumn(24); c.ConstantColumn(45); c.RelativeColumn(1.25f); c.RelativeColumn(3); c.RelativeColumn(1.3f); c.RelativeColumn(1.3f); });
+                    table.ColumnsDefinition(c => { c.ConstantColumn(45); c.RelativeColumn(1.25f); c.RelativeColumn(3); c.RelativeColumn(1.3f); c.RelativeColumn(1.3f); });
                     table.Header(h =>
                     {
-                        foreach (var title in new[] { "#", "CANT.", "PRODUCTO", "DESCRIPCIÓN", "PRECIO UNIT.", "IMPORTE" })
-                            FranjaCotizacion(h.Cell(), accent, radius, title == "#", title == "IMPORTE").Padding(7).Text(t =>
+                        foreach (var title in new[] { "CANT.", "PRODUCTO", "DESCRIPCIÓN", "PRECIO UNIT.", "IMPORTE" })
+                            FranjaCotizacion(h.Cell(), accent, radius, title == "CANT.", title == "IMPORTE").Padding(7).Text(t =>
                             {
                                 if (title is "PRECIO UNIT." or "IMPORTE") t.AlignRight();
                                 t.Span(title).Bold().FontColor(Colors.White);
                             });
                     });
-                    var numero = 0;
                     foreach (var c in conceptos)
                     {
-                        foreach (var value in new[] { (++numero).ToString(), c.Quantity.ToString("0.######"), string.IsNullOrWhiteSpace(c.InternalCode) ? c.SatCode ?? "" : c.InternalCode, c.Description })
+                        foreach (var value in new[] { c.Quantity.ToString("0.######"), string.IsNullOrWhiteSpace(c.InternalCode) ? c.SatCode ?? "" : c.InternalCode, c.Description })
                             table.Cell().BorderBottom(1).BorderColor(border).Padding(7).Text(value);
                         table.Cell().BorderBottom(1).BorderColor(border).Padding(7).Text(t => { t.AlignRight(); t.Span(Money(c.UnitPrice)); });
                         table.Cell().BorderBottom(1).BorderColor(border).Padding(7).Text(t => { t.AlignRight(); t.Span(Money(c.Importe)); });
@@ -387,8 +386,8 @@ public sealed class DocumentPdfService : IDocumentPdfService
         row.ConstantItem(14);
         row.RelativeItem().Element(card => RoundedBox(card, Colors.White, SoftiBorder, 10, 0, body => body.Column(column =>
         {
-            column.Item().Element(header => RoundedBox(header, SoftiOrange, SoftiOrange, 10, 0,
-                title => title.PaddingVertical(8).PaddingHorizontal(10).Text("COMPROBANTE FISCAL DIGITAL · CFDI 4.0").Bold().FontColor(Colors.White).FontSize(8)));
+            FranjaCotizacion(column.Item(), SoftiOrange, 10, true, true)
+                .PaddingVertical(8).PaddingHorizontal(10).Text("COMPROBANTE FISCAL DIGITAL · CFDI 4.0").Bold().FontColor(Colors.White).FontSize(8);
             SoftiHeaderRow(column, "Serie / Folio", $"{data.Serie}-{data.Folio}".Trim('-'));
             SoftiHeaderRow(column, "Tipo Comprobante", "I - Ingreso");
             SoftiHeaderRow(column, "Folio Fiscal (UUID)", data.Uuid);
@@ -401,7 +400,7 @@ public sealed class DocumentPdfService : IDocumentPdfService
 
     private static void ReceptorSofti(IContainer container, CfdiPrintData data) => RoundedBox(container, Colors.White, SoftiBorder, 10, 0, body => body.Column(column =>
     {
-        column.Item().Background(SoftiPaper).Row(row =>
+        FranjaCotizacion(column.Item(), SoftiPaper, 10, true, true).Row(row =>
         {
             row.RelativeItem().Padding(8).Text(text => { text.Span("●  ").FontColor(SoftiOrange); text.Span("DATOS DEL RECEPTOR").Bold(); });
             row.RelativeItem().BorderLeft(1).BorderColor(SoftiBorder).Padding(8).Text(text => { text.Span("●  ").FontColor(SoftiOrange); text.Span("CONFIGURACIÓN FISCAL CFDI 4.0").Bold(); });
@@ -419,8 +418,8 @@ public sealed class DocumentPdfService : IDocumentPdfService
             {
                 SoftiLabelValue(right, "Uso de CFDI", data.UsoCfdi);
                 SoftiLabelValue(right, "Exportación", data.Exportacion);
-                SoftiLabelValue(right, "Objeto de Impuesto", data.Conceptos.FirstOrDefault()?.ObjetoImp ?? string.Empty);
                 SoftiLabelValue(right, "Método de Pago", data.MetodoPago);
+                SoftiLabelValue(right, "Forma de Pago", data.FormaPago);
             });
         });
     }));
@@ -434,46 +433,47 @@ public sealed class DocumentPdfService : IDocumentPdfService
         });
         table.Header(header =>
         {
-            foreach (string title in new[] { "CLAVE\nPROD/SERV", "CANT.", "CLAVE\nUNIDAD", "DESCRIPCIÓN DEL SERVICIO / SOLUCIÓN", "VALOR\nUNITARIO", "IMPORTE" })
-                header.Cell().Background(SoftiOrange).Padding(7).Text(title).Bold().FontColor(Colors.White).FontSize(7);
+            foreach (string title in new[] { "CLAVE\nPROD/SERV", "CANT.", "CLAVE\nUNIDAD", "DESCRIPCION", "VALOR\nUNITARIO", "IMPORTE" })
+                FranjaCotizacion(header.Cell(), SoftiOrange, 10, title == "CLAVE\nPROD/SERV", title == "IMPORTE")
+                    .Padding(7).Text(title).Bold().FontColor(Colors.White).FontSize(7);
         });
+        var remaining = data.Conceptos.Count;
         foreach (PrintConcept concept in data.Conceptos)
         {
-            SoftiConceptCell(table, concept.Clave);
-            SoftiConceptCell(table, concept.Cantidad);
-            table.Cell().BorderBottom(1).BorderColor(SoftiBorder).Padding(8).Column(unit =>
+            bool separator = --remaining > 0;
+            SoftiConceptCell(table, concept.Clave, separator);
+            SoftiConceptCell(table, concept.Cantidad, separator);
+            SoftiConceptContainer(table, separator).Column(unit =>
             {
                 unit.Item().Text(concept.ClaveUnidad);
                 unit.Item().PaddingTop(2).Text(concept.Unidad).FontFamily("Courier New").FontSize(6.5f).FontColor(Muted);
             });
-            table.Cell().BorderBottom(1).BorderColor(SoftiBorder).Padding(8).Column(description =>
+            SoftiConceptContainer(table, separator).Column(description =>
             {
                 description.Item().Text(concept.Descripcion).Bold();
                 description.Item().PaddingTop(3).Text($"Impuesto: IVA Trasladado {Porcentaje(concept.Tasa)} · Objeto: {concept.ObjetoImp}").FontColor(Muted).FontSize(6.7f);
             });
-            SoftiConceptCell(table, Dinero(concept.ValorUnitario), true);
-            SoftiConceptCell(table, Dinero(concept.Importe), true);
+            SoftiConceptCell(table, Dinero(concept.ValorUnitario), separator, right: true);
+            SoftiConceptCell(table, Dinero(concept.Importe), separator, right: true);
         }
     }));
 
     private static void TotalesSofti(IContainer container, CfdiPrintData data) => container.Row(row =>
     {
-        row.RelativeItem(1.25f).Element(card => RoundedBox(card, Colors.White, SoftiBorder, 10, 0, body => body.Column(column =>
+        row.RelativeItem(1.25f).AlignTop().Element(card => RoundedBox(card, Colors.White, SoftiBorder, 10, 0, body => body.Column(column =>
         {
-            SoftiSummaryRow(column, "Importe con Letra", $"({ImporteConLetra(data.Total)})");
+            SoftiSummaryRow(column, "Importe con Letra", ImporteConLetra(data.Total).ToUpperInvariant(), primera: true);
             SoftiSummaryRow(column, "Moneda / Tipo Cambio", "MXN - Peso Mexicano · T.C. 1.0000");
-            SoftiSummaryRow(column, "Forma de Pago", data.FormaPago);
-            SoftiSummaryRow(column, "Método de Pago", data.MetodoPago);
             SoftiSummaryRow(column, "No. Certificado SAT", data.NoCertificadoSat, false);
         })));
         row.ConstantItem(12);
         row.RelativeItem().AlignTop().Element(card => RoundedBox(card, Colors.White, SoftiBorder, 10, 0, body => body.Column(column =>
         {
-            SoftiTotalRow(column, "Subtotal", data.Subtotal);
+            SoftiTotalRow(column, "Subtotal", data.Subtotal, primera: true);
             SoftiTotalRow(column, "Descuento", data.Descuento);
             SoftiTotalRow(column, "IVA Trasladado (16%)", data.Impuestos);
             SoftiTotalRow(column, "Retenciones (ISR / IVA)", 0);
-            column.Item().Background(SoftiOrange).PaddingVertical(7).PaddingHorizontal(9).Row(total =>
+            FranjaCotizacion(column.Item(), SoftiOrange, 10, true, true, inferior: true).PaddingVertical(7).PaddingHorizontal(9).Row(total =>
             {
                 total.RelativeItem().Text("TOTAL MXN").Bold().FontColor(Colors.White).FontSize(9);
                 total.ConstantItem(90).Text(text => { text.AlignRight(); text.Span(Dinero(data.Total)).Bold().FontColor(Colors.White).FontSize(9); });
@@ -483,7 +483,7 @@ public sealed class DocumentPdfService : IDocumentPdfService
 
     private static void CertificacionSofti(IContainer container, CfdiPrintData data) => RoundedBox(container, Colors.White, SoftiBorder, 10, 0, body => body.Column(column =>
     {
-        column.Item().Background(SoftiPaper).Padding(8).Text(text =>
+        FranjaCotizacion(column.Item(), SoftiPaper, 10, true, true).Padding(8).Text(text =>
         {
             text.Span("●  ").FontColor(SoftiOrange);
             text.Span("CERTIFICACIÓN DIGITAL DEL SAT · TIMBRE FISCAL DIGITAL").Bold();
@@ -729,7 +729,9 @@ public sealed class DocumentPdfService : IDocumentPdfService
         if (border) item = item.BorderBottom(1).BorderColor(SoftiBorder);
         item.Row(row =>
         {
-            row.ConstantItem(105).Background(SoftiPaper).Padding(6).Text(label).Bold().FontColor(Muted);
+            var cell = row.ConstantItem(105);
+            (border ? cell.Background(SoftiPaper) : FranjaCotizacion(cell, SoftiPaper, 10, true, false, inferior: true))
+                .Padding(6).Text(label).Bold().FontColor(Muted);
             row.RelativeItem().Padding(6).Text(value).FontFamily("Courier New").FontSize(6.8f);
         });
     }
@@ -740,9 +742,15 @@ public sealed class DocumentPdfService : IDocumentPdfService
         text.Span(value);
     });
 
-    private static void SoftiConceptCell(TableDescriptor table, string value, bool right = false)
+    private static IContainer SoftiConceptContainer(TableDescriptor table, bool separator)
     {
-        IContainer cell = table.Cell().BorderBottom(1).BorderColor(SoftiBorder).Padding(8);
+        IContainer cell = table.Cell();
+        return (separator ? cell.BorderBottom(1).BorderColor(SoftiBorder) : cell).Padding(8);
+    }
+
+    private static void SoftiConceptCell(TableDescriptor table, string value, bool separator, bool right = false)
+    {
+        IContainer cell = SoftiConceptContainer(table, separator);
         if (right) cell.Text(text => { text.AlignRight(); text.Span(value); });
         else cell.Text(value);
     }
@@ -750,21 +758,26 @@ public sealed class DocumentPdfService : IDocumentPdfService
     private static void SoftiHeaderCell(IContainer container, string value) =>
         container.Padding(7).Text(value).Bold().FontColor(Colors.White).FontSize(7);
 
-    private static void SoftiSummaryRow(ColumnDescriptor column, string label, string value, bool border = true)
+    private static void SoftiSummaryRow(ColumnDescriptor column, string label, string value, bool border = true, bool primera = false)
     {
         IContainer item = column.Item();
         if (border) item = item.BorderBottom(1).BorderColor(SoftiBorder);
         item.Row(row =>
         {
-            row.ConstantItem(118).Background(SoftiPaper).Padding(7).Text(label).Bold().FontColor(Muted);
+            var cell = row.ConstantItem(118);
+            (primera || !border ? FranjaCotizacion(cell, SoftiPaper, 10, true, false, inferior: !border) : cell.Background(SoftiPaper))
+                .Padding(7).Text(label).Bold().FontColor(Muted);
             row.RelativeItem().Padding(7).Text(value);
         });
     }
 
-    private static void SoftiTotalRow(ColumnDescriptor column, string label, decimal value) =>
+    private static void SoftiTotalRow(ColumnDescriptor column, string label, decimal value, bool primera = false) =>
         column.Item().BorderBottom(1).BorderColor(SoftiBorder).Row(row =>
         {
-            row.RelativeItem().Background(SoftiPaper).Padding(7).Text(label).Bold().FontColor(Muted);
+            var title = row.RelativeItem();
+            (primera ? FranjaCotizacion(title, SoftiPaper, 10, true, false) : title.Background(SoftiPaper))
+                .Padding(7).Text(label).Bold().FontColor(Muted);
+            // The amount cell stays transparent so the rounded upper-right outline remains visible.
             row.ConstantItem(86).Padding(7).Text(text => { text.AlignRight(); text.Span(Dinero(value)).Bold(); });
         });
 

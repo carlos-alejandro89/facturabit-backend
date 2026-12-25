@@ -1,11 +1,14 @@
 using System.Security.Claims;
+using System.Net.Mail;
 using System.Text.Json;
+using FacturaBit.Application.Abstractions;
 using FacturaBit.Application.DTOs;
 using FacturaBit.Domain.Entities;
 using FacturaBit.Infrastructure.Persistence;
 using FacturaBit.Infrastructure.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 namespace FacturaBit.Api.Controllers;
@@ -88,9 +91,63 @@ public sealed class CotizacionesController(AppDBContext db) : ControllerBase
         if (string.IsNullOrWhiteSpace(Red)) return Unauthorized();
         var cotizacion = await Visibles.SingleOrDefaultAsync(c => c.Guid == guid, ct);
         if (cotizacion is null) return NotFound();
-        var conceptos = cotizacion.Contenido.RootElement.GetProperty("items").Deserialize<ConceptoCotizacion[]>(JsonOptions)!;
-        return File(DocumentPdfService.GenerarCotizacion(cotizacion, conceptos), "application/pdf");
+        return File(GenerarPdf(cotizacion), "application/pdf");
     }
+
+    [HttpGet("{guid:guid}/correo")]
+    public async Task<IActionResult> CorreoCliente(Guid guid, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(Red)) return Unauthorized();
+        var cotizacion = await Visibles.SingleOrDefaultAsync(c => c.Guid == guid, ct);
+        if (cotizacion is null) return NotFound();
+        var receiver = cotizacion.Contenido.RootElement.GetProperty("receiver");
+        var email = receiver.TryGetProperty("email", out var stored) && stored.ValueKind == JsonValueKind.String ? stored.GetString() : null;
+        if (receiver.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String)
+        {
+            var receptorGuid = id.GetString();
+            var receptor = await db.Set<Receptor>().FirstOrDefaultAsync(r =>
+                r.RedComercialId == cotizacion.RedComercialId && r.Guid == receptorGuid, ct);
+            if (receptor is not null) email = receptor.CorreoElectronico;
+        }
+        return Ok(new { email });
+    }
+
+    public sealed record EnviarCorreoRequest(string?[]? Destinatarios);
+
+    [HttpPost("{guid:guid}/correo")]
+    [EnableRateLimiting("ApiClients")]
+    public async Task<IActionResult> EnviarCorreo(Guid guid, EnviarCorreoRequest request,
+        [FromServices] IEmailService email, [FromServices] ILogger<CotizacionesController> logger, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(Red)) return Unauthorized();
+        if (request.Destinatarios is not { Length: >= 1 and <= 10 })
+            return BadRequest(new { mensaje = "Agrega entre 1 y 10 destinatarios." });
+        var destinatarios = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var destinatario in request.Destinatarios)
+        {
+            var valor = destinatario?.Trim();
+            if (valor is null || valor.Length > 254 || !MailAddress.TryCreate(valor, out var direccion) ||
+                !string.Equals(valor, direccion.Address, StringComparison.OrdinalIgnoreCase))
+                return BadRequest(new { mensaje = "Revisa que todos los correos sean válidos." });
+            destinatarios.Add(direccion.Address);
+        }
+        var cotizacion = await Visibles.SingleOrDefaultAsync(c => c.Guid == guid, ct);
+        if (cotizacion is null) return NotFound();
+        try
+        {
+            await email.EnviarCotizacionAsync(destinatarios.ToArray(), cotizacion.Folio.ToString("D6"),
+                cotizacion.Emisor.RazonSocial, GenerarPdf(cotizacion), ct);
+            return NoContent();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "No se pudo enviar por correo la cotización {CotizacionGuid}.", guid);
+            return StatusCode(502, new { mensaje = "No se pudo enviar la cotización. Revisa la configuración de correo o inténtalo de nuevo." });
+        }
+    }
+
+    private static byte[] GenerarPdf(Cotizacion cotizacion) => DocumentPdfService.GenerarCotizacion(cotizacion,
+        cotizacion.Contenido.RootElement.GetProperty("items").Deserialize<ConceptoCotizacion[]>(JsonOptions)!);
 
     private static CotizacionDto Map(Cotizacion c) => new(c.Guid, c.Folio, c.Emisor.Guid, c.ReceptorNombre,
         c.ReceptorRfc, c.CreatedAt, c.CfdiUuid, c.Estatus.Guid == Cotizacion.Facturada, c.Contenido.RootElement.Clone());

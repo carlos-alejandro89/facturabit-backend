@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("FacturaBit")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+e6e2c97959d23ec3f33f1e741081f9e4bbd1354f")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+349e56437cd24189fd396cba9005e298bd82a956")]
 [assembly: System.Reflection.AssemblyProductAttribute("FacturaBit")]
 [assembly: System.Reflection.AssemblyTitleAttribute("FacturaBit")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

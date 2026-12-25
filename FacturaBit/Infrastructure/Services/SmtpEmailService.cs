@@ -86,11 +86,31 @@ public sealed class SmtpEmailService : IEmailService
         }
     }
 
+    public async Task EnviarCotizacionAsync(IReadOnlyList<string> destinatarios, string folio, string emisor, byte[] pdf, CancellationToken ct)
+    {
+        ValidarConfiguracion();
+        using var message = new MailMessage
+        {
+            From = new MailAddress(_options.FromEmail, _options.FromName),
+            Subject = $"Cotización {folio}",
+            Body = $"Hola,\n\nAdjuntamos la cotización {folio} de {emisor}.\n\nSaludos."
+        };
+        foreach (var destinatario in destinatarios) message.Bcc.Add(new MailAddress(destinatario));
+        message.Attachments.Add(new Attachment(new MemoryStream(pdf, writable: false), $"Cotizacion-{folio}.pdf", "application/pdf"));
+        using var client = new SmtpClient(_options.Host, _options.Port)
+        {
+            EnableSsl = _options.EnableSsl,
+            Credentials = new NetworkCredential(_options.Username, _options.Password)
+        };
+        await client.SendMailAsync(message, ct);
+        _logger.LogInformation("Cotización enviada por SMTP a {Cantidad} destinatarios.", destinatarios.Count);
+    }
+
     private void ValidarConfiguracion()
     {
         if (string.IsNullOrWhiteSpace(_options.Host) ||
             string.IsNullOrWhiteSpace(_options.FromEmail))
-            throw new InvalidOperationException("La configuración SMTP de recuperación de contraseña está incompleta.");
+            throw new InvalidOperationException("La configuración SMTP está incompleta.");
     }
 
     private static string EnmascararEmail(string email)
